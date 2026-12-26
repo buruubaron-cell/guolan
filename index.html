@@ -1,0 +1,2001 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>果嵐點心工坊｜每日銷售與損益記帳 (v7 最新成本版)</title>
+  <style>
+    /* =========================================================================
+       果嵐點心工坊品牌暖色系：純原生 CSS（零外部依賴，離線與 iOS 沙盒皆 100% 適用）
+       ========================================================================= */
+    :root {
+      --bg-cream: #F9EBE0;
+      --bg-card: #FFFFFF;
+      --bg-soft: #F3DFD0;
+      --bg-input: #FFF8E7;
+      --text-coffee: #4A3628;
+      --text-muted: #7A6252;
+      --accent: #DF6836;
+      --accent-dark: #C25224;
+      --accent-soft: #FDECE4;
+      --border: rgba(74, 54, 40, 0.16);
+      --border-strong: rgba(74, 54, 40, 0.30);
+      --profit-text: #1B7430;
+      --profit-bg: #E6F4EA;
+      --profit-border: rgba(27, 116, 48, 0.28);
+      --loss-text: #C5221F;
+      --loss-bg: #FCE8E6;
+      --loss-border: rgba(197, 34, 31, 0.28);
+      --shadow-sm: 0 2px 8px rgba(74, 54, 40, 0.07);
+      --shadow-md: 0 6px 18px rgba(74, 54, 40, 0.12);
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-cream);
+      color: var(--text-coffee);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", "Segoe UI", Roboto, sans-serif;
+      font-size: 15px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      min-height: 100vh;
+      /* 頁面最下方預留 120px 底部留白，避開手機懸浮按鈕 */
+      padding-bottom: 120px;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
+    /* ==================== 頂部標題與置頂導覽列 ==================== */
+    .top-sticky-wrap {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(255, 253, 251, 0.97);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .header-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 10px 14px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-logo {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      background: var(--accent);
+      color: #FFFFFF;
+      font-weight: 700;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 2px 6px rgba(223, 104, 54, 0.35);
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      color: var(--text-coffee);
+      line-height: 1.25;
+    }
+
+    .brand-sub {
+      margin: 0;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .storage-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--bg-soft);
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .nav-bar {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 0 14px 10px;
+    }
+
+    .nav-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: var(--bg-soft);
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    .nav-tab {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 9px 6px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s, box-shadow 0.15s;
+    }
+
+    .nav-tab.active {
+      background: var(--bg-card);
+      color: var(--accent);
+      box-shadow: 0 2px 6px rgba(74, 54, 40, 0.10);
+    }
+
+    /* ==================== 主容器與卡片 ==================== */
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 14px 12px 0;
+    }
+
+    .tab-section {
+      display: none;
+    }
+    .tab-section.active {
+      display: block;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 14px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px dashed var(--border);
+      flex-wrap: wrap;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-coffee);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    /* ==================== 日期切換列 ==================== */
+    .date-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .date-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      flex: 1;
+    }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--bg-soft);
+      color: var(--text-coffee);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 8px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: transform 0.08s, background 0.15s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      user-select: none;
+    }
+    .btn:active {
+      transform: scale(0.96);
+    }
+    .btn-accent {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+    }
+    .btn-accent-soft {
+      background: var(--accent-soft);
+      border-color: rgba(223, 104, 54, 0.30);
+      color: var(--accent);
+    }
+    .btn-coffee {
+      background: var(--text-coffee);
+      border-color: var(--text-coffee);
+      color: #FFFFFF;
+    }
+    .btn-danger {
+      background: var(--loss-bg);
+      border-color: var(--loss-border);
+      color: var(--loss-text);
+    }
+
+    .date-input {
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-coffee);
+      background: var(--bg-input);
+      border: 1.5px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 7px 10px;
+      min-width: 142px;
+      height: 38px;
+    }
+
+    .weekday-pill {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-coffee);
+      background: var(--bg-soft);
+      padding: 5px 11px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    /* ==================== 即時損益看板 ==================== */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    @media (min-width: 680px) {
+      .kpi-grid {
+        grid-template-columns: repeat(5, 1fr);
+      }
+    }
+
+    .kpi-box {
+      background: #FAF1EA;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px 11px;
+    }
+
+    .kpi-box.net-box {
+      grid-column: span 2;
+      background: var(--profit-bg);
+      border-color: var(--profit-border);
+      color: var(--profit-text);
+    }
+    @media (min-width: 680px) {
+      .kpi-box.net-box {
+        grid-column: span 1;
+      }
+    }
+    .kpi-box.net-box.is-loss {
+      background: var(--loss-bg);
+      border-color: var(--loss-border);
+      color: var(--loss-text);
+    }
+
+    .kpi-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+    .net-box .kpi-label {
+      color: inherit;
+      opacity: 0.88;
+    }
+
+    .kpi-val {
+      font-size: 18px;
+      font-weight: 700;
+      margin-top: 2px;
+      display: flex;
+      align-items: baseline;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .kpi-sub {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+    .kpi-rate {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    /* ==================== 商品輸入清單 ==================== */
+    .product-list {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+    @media (min-width: 720px) {
+      .product-list {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .product-item {
+      background: #FFFDFB;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .product-item.has-qty {
+      border-color: rgba(223, 104, 54, 0.65);
+      background: #FFF8F4;
+      box-shadow: 0 2px 8px rgba(223, 104, 54, 0.08);
+    }
+
+    .product-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .product-name {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-coffee);
+      line-height: 1.35;
+    }
+
+    .product-code {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      background: var(--bg-soft);
+      padding: 1px 6px;
+      border-radius: 6px;
+      margin-right: 5px;
+      vertical-align: 1px;
+    }
+
+    .product-price {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    .product-subtotal {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--accent);
+      white-space: nowrap;
+      text-align: right;
+    }
+
+    .qty-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .qty-btn {
+      height: 42px;
+      min-width: 44px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border-strong);
+      background: var(--bg-cream);
+      color: var(--text-coffee);
+      font-family: inherit;
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      transition: transform 0.08s, background 0.12s;
+    }
+    .qty-btn:active {
+      transform: scale(0.94);
+    }
+
+    .qty-btn.plus {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+    }
+
+    .qty-btn.plus10 {
+      background: var(--accent-soft);
+      border-color: rgba(223, 104, 54, 0.45);
+      color: var(--accent);
+      font-size: 13px;
+      padding: 0 10px;
+    }
+
+    .qty-input {
+      flex: 1;
+      min-width: 58px;
+      height: 42px;
+      text-align: center;
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-coffee);
+      background: var(--bg-input);
+      border: 1.5px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 0 6px;
+    }
+    .qty-input:focus {
+      outline: none;
+      background: #FFFFFF;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(223, 104, 54, 0.18);
+    }
+
+    /* ==================== 費用輸入區 ==================== */
+    .expense-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+    @media (min-width: 640px) {
+      .expense-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .field-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+    }
+
+    .field-label {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-coffee);
+    }
+
+    .quick-pills {
+      display: flex;
+      gap: 5px;
+    }
+
+    .pill-btn {
+      border: 1px solid var(--border-strong);
+      background: var(--bg-cream);
+      color: var(--text-coffee);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .pill-btn:active {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .money-input-wrap {
+      position: relative;
+    }
+    .money-prefix {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+    .money-input {
+      width: 100%;
+      height: 42px;
+      padding: 0 12px 0 28px;
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-coffee);
+      background: var(--bg-input);
+      border: 1.5px solid var(--border-strong);
+      border-radius: 10px;
+    }
+    .money-input:focus {
+      outline: none;
+      background: #FFFFFF;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(223, 104, 54, 0.16);
+    }
+
+    /* 底部操作列 */
+    .action-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: flex-end;
+      margin-top: 6px;
+    }
+    .action-bar .btn {
+      padding: 12px 16px;
+      font-size: 14px;
+      flex: 1;
+      min-width: 140px;
+    }
+    @media (min-width: 540px) {
+      .action-bar .btn {
+        flex: 0 0 auto;
+      }
+    }
+
+    /* ==================== 月度總覽 ==================== */
+    .month-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    @media (min-width: 720px) {
+      .month-kpi-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    .month-kpi {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 14px;
+      box-shadow: var(--shadow-sm);
+    }
+    .month-kpi.net-card {
+      background: var(--profit-bg);
+      border-color: var(--profit-border);
+      color: var(--profit-text);
+    }
+    .month-kpi.net-card.is-loss {
+      background: var(--loss-bg);
+      border-color: var(--loss-border);
+      color: var(--loss-text);
+    }
+    .month-kpi-val {
+      font-size: 21px;
+      font-weight: 700;
+      margin-top: 4px;
+    }
+
+    .bar-group {
+      margin-bottom: 14px;
+    }
+    .bar-group:last-child {
+      margin-bottom: 0;
+    }
+    .bar-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 6px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .bar-track {
+      height: 10px;
+      background: var(--bg-soft);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 5px;
+    }
+    .bar-fill-rev {
+      height: 100%;
+      background: rgba(74, 54, 40, 0.45);
+      border-radius: 999px;
+    }
+    .bar-fill-gp {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 999px;
+    }
+
+    .fixed-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+    @media (min-width: 540px) {
+      .fixed-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      min-width: 480px;
+    }
+    th, td {
+      padding: 10px 8px;
+      text-align: right;
+      border-bottom: 1px solid var(--border);
+    }
+    th:first-child, td:first-child {
+      text-align: left;
+    }
+    th {
+      background: var(--bg-cream);
+      color: var(--text-muted);
+      font-weight: 700;
+      font-size: 12px;
+    }
+    tbody tr.clickable {
+      cursor: pointer;
+    }
+    tbody tr.clickable:hover {
+      background: #FFF6EE;
+    }
+
+    /* ==================== 成本定價設定 ==================== */
+    .setting-row {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .setting-row:last-child {
+      border-bottom: none;
+    }
+    @media (min-width: 680px) {
+      .setting-row {
+        grid-template-columns: 2fr 1fr 1fr 1.2fr;
+        align-items: center;
+      }
+    }
+    .setting-inputs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    @media (min-width: 680px) {
+      .setting-inputs {
+        display: contents;
+      }
+    }
+    .setting-mini-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 3px;
+      display: block;
+    }
+
+    /* ==================== 自訂確認彈窗與 Toast ==================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(74, 54, 40, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+    .modal-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      max-width: 360px;
+      width: 100%;
+      padding: 20px;
+      box-shadow: var(--shadow-md);
+    }
+    .modal-title {
+      margin: 0 0 8px;
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .modal-msg {
+      margin: 0 0 18px;
+      font-size: 14px;
+      color: var(--text-muted);
+    }
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .toast {
+      position: fixed;
+      top: 116px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 110;
+      background: var(--text-coffee);
+      color: #FFFFFF;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 10px 18px;
+      border-radius: 999px;
+      box-shadow: var(--shadow-md);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s;
+      white-space: nowrap;
+      max-width: 92vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .toast.show {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== 頂部標題與置頂主分頁導覽列 ==================== -->
+  <div class="top-sticky-wrap">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-logo">果嵐</div>
+        <div>
+          <h1 class="brand-title">果嵐點心工坊</h1>
+          <p class="brand-sub">每日銷售與損益記帳小工具 (v7 最新成本版)</p>
+        </div>
+      </div>
+      <span id="storage-status" class="storage-pill">本機儲存</span>
+    </div>
+    <div class="nav-bar">
+      <div class="nav-tabs" role="tablist">
+        <button type="button" class="nav-tab active" id="tab-btn-daily" onclick="switchTab('daily')">每日記帳</button>
+        <button type="button" class="nav-tab" id="tab-btn-monthly" onclick="switchTab('monthly')">月度總覽</button>
+        <button type="button" class="nav-tab" id="tab-btn-settings" onclick="switchTab('settings')">成本定價</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 主內容區 ==================== -->
+  <main class="container">
+
+    <!-- ==================== 分頁一：每日記帳 ==================== -->
+    <section id="tab-daily" class="tab-section active">
+
+      <!-- 1. 日期切換列 -->
+      <div class="card">
+        <div class="date-bar">
+          <div class="date-controls">
+            <button type="button" class="btn" onclick="shiftDate(-1)">‹ 前一天</button>
+            <input type="date" id="daily-date-picker" class="date-input tabular" onchange="onDateChange(this.value)" />
+            <button type="button" class="btn" onclick="shiftDate(1)">後一天 ›</button>
+            <button type="button" class="btn btn-accent-soft" onclick="goToday()">今天</button>
+          </div>
+          <span id="daily-weekday" class="weekday-pill">今日</span>
+        </div>
+      </div>
+
+      <!-- 2. 即時損益看板 -->
+      <div class="card">
+        <div class="kpi-grid">
+          <div class="kpi-box">
+            <div class="kpi-label">總件數 / 營業額</div>
+            <div class="kpi-val tabular">
+              <span id="kpi-rev">$0</span>
+              <span id="kpi-qty" class="kpi-sub">(0件)</span>
+            </div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-label">食材包材成本</div>
+            <div class="kpi-val tabular" id="kpi-cogs">$0</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-label">當日毛利</div>
+            <div class="kpi-val tabular">
+              <span id="kpi-gp">$0</span>
+              <span id="kpi-gp-rate" class="kpi-rate">0.0%</span>
+            </div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-label">人事＋雜支</div>
+            <div class="kpi-val tabular" id="kpi-exp">$0</div>
+          </div>
+          <div class="kpi-box net-box" id="kpi-net-box">
+            <div class="kpi-label">當日淨利</div>
+            <div class="kpi-val tabular" id="kpi-net">$0</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. 費用輸入區（當日人事費與雜支 / 運費） -->
+      <div class="card">
+        <div class="expense-grid">
+          <div>
+            <div class="field-header">
+              <label for="input-personnel" class="field-label">當日人事費用</label>
+              <div class="quick-pills">
+                <button type="button" class="pill-btn" onclick="setPersonnel(0)">$0</button>
+                <button type="button" class="pill-btn" onclick="setPersonnel(1500)">$1,500</button>
+                <button type="button" class="pill-btn" onclick="setPersonnel(3000)">$3,000</button>
+              </div>
+            </div>
+            <div class="money-input-wrap">
+              <span class="money-prefix">$</span>
+              <input type="number" inputmode="numeric" id="input-personnel" class="money-input tabular" min="0" step="100" value="0" oninput="onExpenseInput('personnel', this.value)" onfocus="this.select()" />
+            </div>
+          </div>
+
+          <div>
+            <div class="field-header">
+              <label for="input-misc" class="field-label">當日雜支 / 運費</label>
+              <span style="font-size:11px;color:var(--text-muted);">宅配運費、臨時採買</span>
+            </div>
+            <div class="money-input-wrap">
+              <span class="money-prefix">$</span>
+              <input type="number" inputmode="numeric" id="input-misc" class="money-input tabular" min="0" step="10" value="0" oninput="onExpenseInput('misc', this.value)" onfocus="this.select()" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4-1. C 系列：紙碗 / 整模米蛋糕（預先靜態渲染，確保開啟即見完整輸入列） -->
+      <div class="card">
+        <div class="section-head">
+          <h2 class="section-title">C 系列：紙碗 / 整模米蛋糕 <span class="badge">8 款</span></h2>
+          <span style="font-size:12px;color:var(--text-muted);">v7 含盒$10＋電費$3・附 +10 鍵</span>
+        </div>
+        <div id="list-cake" class="product-list">
+          <!-- C01 -->
+          <div class="product-item" id="card-C01">
+            <div class="product-top">
+              <div>
+                <div class="product-name"><span class="product-code">C01</span>米蛋糕</div>
+                <div class="product-price tabular" id="meta-C01">單價 $100 · 毛利 $59.21 (59.2%)</div>
+              </div>
+              <div class="product-subtotal tabular" id="sub-C01">$0</div>
+            </div>
+            <div class="qty-controls">
+              <button type="button" class="qty-btn" onclick="adjustQty('C01', -1)">−</button>
+              <input type="number" inputmode="numeric" min="0" class="qty-input tabular" id="qty-C01" value="0" oninput="setQtyDirect('C01', this.value)" onfocus="this.select()" />
+              <button type="button" class="qty-btn plus" onclick="adjustQty('C01', 1)">＋</button>
+              <button type="button" class="qty-btn plus10" onclick="adjustQty('C01', 10)">+10</button>
+            </div>
+          </div>
+          <!-- C02 -->
+          <div class="product-item" id="card-C02">
+            <div class="product-top">
+              <div>
+                <div class="product-name"><span class="product-code">C02</span>伯爵紅茶金枕蛋糕</div>
+                <div class="product-price tabular" id="meta-C02">單價 $130 · 毛利 $86.97 (66.9%)</div>
+              </div>
+              <div class="product-subtotal tabular" id="sub-C02">$0</div>
+            </div>
+            <div class="qty-controls">
+              <button type="button" class="qty-btn" onclick="adjustQty('C02', -1)">−</button>
+              <input type="number" inputmode="numeric" min="0" class="qty-input tabular" id="qty-C02" value="0" oninput="setQtyDirect('C02', this.value)" onfocus="this.select()" />
+              <button type="button" class="qty-btn plus" onclick="adjustQty('C02', 1)">＋</button>
+              <button type="button" class="qty-btn plus10" onclick="adjustQty('C02', 10)">+10</button>
+            </div>
+          </div>
+          <!-- C03 -->
+          <div class="product-item" id="card-C03">
+            <div class="product-top">
+              <div>
+                <div class="product-name"><span class="product-code">C03</span>巧克力金枕蛋糕</div>
+                <div class="product-price tabular" id="meta-C03">單價 $130 · 毛利 $78.23 (60.2%)</div>
+              </div>
+              <div class="product-subtotal tabular" id="sub-C03">$0</div>
+            </div>
+            <div class="qty-controls">
+              <button type="button" class="qty-btn" onclick="adjustQty('C03', -1)">−</button>
+              <input type="number" inputmode="numeric" min="0" class="qty-input tabular" id="qty-C03" value="0" oninput="setQtyDirect('C03', this.value)" onfocus="this.select()" />
+              <button type="button" class="qty-btn plus" onclick="adjustQty('C03', 1)">＋</button>
+              <button type="button" class="qty-btn plus10" onclick="adjustQty('C03', 10)">+10</button>
+            </div>
+          </div>
+          <!-- C04 -->
+          <div class="product-item" id="card-C04">
+            <div class="product-top">
+              <div>
+                <div class="product-name"><span class="product-code">C04</span>宇治金時 <span class="badge">未含蜜紅豆</span></div>
+                <div class="product-price tabular" id="meta-C04">單價 $150 · 毛利 $92.16 (61.4%)</div>
+              </div>
+              <div class="product-subtotal tabular" id="sub-C04">$0</div>
+            </div>
+            <div class="qty-controls">
+              <button type="button" class="qty-btn" onclick="adjustQty('C04', -1)">−</button>
+              <input type="number" inputmode="numeric" min="0" class="qty-input tabular" id="qty-C04" value="0" oninput="setQtyDirect('C04', this.value)" onfocus="this.select()" />
+              <button type="button" class="qty-btn plus" onclick="adjustQty('C04', 1)">＋</button>
+              <button type="button" class="qty-btn plus10" onclick="adjustQty('C04', 10)">+10</button>
+            </div>
+          </div>
+          <!-- C05 -->
+          <div class="product-item" id="card-C05">
+            <div class="product-top">
+              <div>
+                <div class="product-name"><span class="product-code">C05</span>米蜂蜜蛋糕 <span class="badge">v7 減糖 330g</span></div>
+                <div class="product-price tabular" id="meta-C05">單價 $130 · 毛利 $83.38 (64.1%)</div>
+              </div>
+              <div class="product-subtotal tabular" id="sub-C05">$0</div>
+            </div>
+            <div class="qty-controls">
+              <button type="button" class="qty-btn" onclick="adjustQty('C05', -1)">−</button>
+              <input type="number" inputmode="numeric" min="0" class="qty-input tabular" id="qty-C05" value="0" oninput="setQtyDirect('C05', this.value)" onfocus="this.select()" />
+              <button type="button" class="qty-btn plus" onclick="adjustQty('C05', 1)">＋</button>
+              <button type="button" class="qty-btn plus10" onclick="adjustQty('C05', 10)">+10</button>
+            </div>
+          </div>
+          <!-- C06 -->
+          <div class="product-item" id="card-C06">
+            <div class="product-top">
+              <div>
+                <div class="product-name"><span class="product-code">C06</span>柳橙戚風蛋糕</div>
+                <div class="product-price tabular" id="meta-C06">單價 $130 · 毛利 $84.36 (64.9%)</div>
+              </div>
+              <div class="product-subtotal tabular" id="sub-C06">$0</div>
+            </div>
+            <div class="qty-controls">
+              <button type="button" class="qty-btn" onclick="adjustQty('C06', -1)">−</button>
+              <input type="number" inputmode="numeric" min="0" class="qty-input tabular" id="qty-C06" value="0" oninput="setQtyDirect('C06', this.value)" onfocus="this.select()" />
+              <button type="button" class="qty-btn plus" onclick="adjustQty('C06', 1)">＋</button>
+              <button type="button" class="qty-btn plus10" onclick="adjustQty('C06', 10)">+10</button>
+            </div>
+          </div>
+          <!-- C07 -->
+          <div class="product-item" id="card-C07">
+            <div class="product-top">
+              <div>
+                <div class="product-name"><span class="product-code">C07</span>起司三兄弟</div>
+                <div class="product-price tabular" id="meta-C07">單價 $150 · 毛利 $84.20 (56.1%)</div>
+              </div>
+              <div class="product-subtotal tabular" id="sub-C07">$0</div>
+            </div>
+            <div class="qty-controls">
+              <button type="button" class="qty-btn" onclick="adjustQty('C07', -1)">−</button>
+              <input type="number" inputmode="numeric" min="0" class="qty-input tabular" id="qty-C07" value="0" oninput="setQtyDirect('C07', this.value)" onfocus="this.select()" />
+              <button type="button" class="qty-btn plus" onclick="adjustQty('C07', 1)">＋</button>
+              <button type="button" class="qty-btn plus10" onclick="adjustQty('C07', 10)">+10</button>
+            </div>
+          </div>
+          <!-- C08 -->
+          <div class="product-item" id="card-C08">
+            <div class="product-top">
+              <div>
+                <div class="product-name"><span class="product-code">C08</span>金沙鹹蛋黃米戚風</div>
+                <div class="product-price tabular" id="meta-C08">單價 $160 · 毛利 $99.45 (62.2%)</div>
+              </div>
+              <div class="product-subtotal tabular" id="sub-C08">$0</div>
+            </div>
+            <div class="qty-controls">
+              <button type="button" class="qty-btn" onclick="adjustQty('C08', -1)">−</button>
+              <input type="number" inputmode="numeric" min="0" class="qty-input tabular" id="qty-C08" value="0" oninput="setQtyDirect('C08', this.value)" onfocus="this.select()" />
+              <button type="button" class="qty-btn plus" onclick="adjustQty('C08', 1)">＋</button>
+              <button type="button" class="qty-btn plus10" onclick="adjustQty('C08', 10)">+10</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4-2. S 系列：內用鮮果切片（預先靜態渲染） -->
+      <div class="card">
+        <div class="section-head">
+          <h2 class="section-title">S 系列：內用鮮果切片 <span class="badge">5 款</span></h2>
+          <span style="font-size:12px;color:var(--text-muted);">預設毛利率 75%</span>
+        </div>
+        <div id="list-slice" class="product-list">
+          <!-- S01 -->
+          <div class="product-item" id="card-S01">
+            <div class="product-top">
+              <div>
+                <div class="product-name"><span class="product-code">S01</span>原味蛋奶鮮果米戚風（切片）</div>
+                <div class="product-price tabular" id="meta-S01">單價 $140 · 毛利 $105.00 (75.0%)</div>
+              </div>
+              <div class="product-subtotal tabular" id="sub-S01">$0</div>
+            </div>
+            <div class="qty-controls">
+              <button type="button" class="qty-btn" onclick="adjustQty('S01', -1)">−</button>
+              <input type="number" inputmode="numeric" min="0" class="qty-input tabular" id="qty-S01" value="0" oninput="setQtyDirect('S01', this.value)" onfocus="this.select()" />
+              <button type="button" class="qty-btn plus" onclick="adjustQty('S01', 1)">＋</button>
+            </div>
+          </div>
+          <!-- S02 -->
+          <div class="product-item" id="card-S02">
+            <div class="product-top">
+              <div>
+                <div class="product-name"><span class="product-code">S02</span>法式檸餡蜂蜜米戚風（切片）</div>
+                <div class="product-price tabular" id="meta-S02">單價 $150 · 毛利 $112.50 (75.0%)</div>
+              </div>
+              <div class="product-subtotal tabular" id="sub-S02">$0</div>
+            </div>
+            <div class="qty-controls">
+              <button type="button" class="qty-btn" onclick="adjustQty('S02', -1)">−</button>
+              <input type="number" inputmode="numeric" min="0" class="qty-input tabular" id="qty-S02" value="0" oninput="setQtyDirect('S02', this.value)" onfocus="this.select()" />
+              <button type="button" class="qty-btn plus" onclick="adjustQty('S02', 1)">＋</button>
+            </div>
+          </div>
+          <!-- S03 -->
+          <div class="product-item" id="card-S03">
+            <div class="product-top">
+              <div>
+                <div class="product-name"><span class="product-code">S03</span>伯爵香堤鮮果米戚風（切片）</div>
+                <div class="product-price tabular" id="meta-S03">單價 $150 · 毛利 $112.50 (75.0%)</div>
+              </div>
+              <div class="product-subtotal tabular" id="sub-S03">$0</div>
+            </div>
+            <div class="qty-controls">
+              <button type="button" class="qty-btn" onclick="adjustQty('S03', -1)">−</button>
+              <input type="number" inputmode="numeric" min="0" class="qty-input tabular" id="qty-S03" value="0" oninput="setQtyDirect('S03', this.value)" onfocus="this.select()" />
+              <button type="button" class="qty-btn plus" onclick="adjustQty('S03', 1)">＋</button>
+            </div>
+          </div>
+          <!-- S04 -->
+          <div class="product-item" id="card-S04">
+            <div class="product-top">
+              <div>
+                <div class="product-name"><span class="product-code">S04</span>南瓜泥鮮果米戚風（切片）</div>
+                <div class="product-price tabular" id="meta-S04">單價 $160 · 毛利 $120.00 (75.0%)</div>
+              </div>
+              <div class="product-subtotal tabular" id="sub-S04">$0</div>
+            </div>
+            <div class="qty-controls">
+              <button type="button" class="qty-btn" onclick="adjustQty('S04', -1)">−</button>
+              <input type="number" inputmode="numeric" min="0" class="qty-input tabular" id="qty-S04" value="0" oninput="setQtyDirect('S04', this.value)" onfocus="this.select()" />
+              <button type="button" class="qty-btn plus" onclick="adjustQty('S04', 1)">＋</button>
+            </div>
+          </div>
+          <!-- S05 -->
+          <div class="product-item" id="card-S05">
+            <div class="product-top">
+              <div>
+                <div class="product-name"><span class="product-code">S05</span>季節限定・草莓鮮果米戚風（切片）</div>
+                <div class="product-price tabular" id="meta-S05">單價 $180 · 毛利 $135.00 (75.0%)</div>
+              </div>
+              <div class="product-subtotal tabular" id="sub-S05">$0</div>
+            </div>
+            <div class="qty-controls">
+              <button type="button" class="qty-btn" onclick="adjustQty('S05', -1)">−</button>
+              <input type="number" inputmode="numeric" min="0" class="qty-input tabular" id="qty-S05" value="0" oninput="setQtyDirect('S05', this.value)" onfocus="this.select()" />
+              <button type="button" class="qty-btn plus" onclick="adjustQty('S05', 1)">＋</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4-3. 優惠折抵（預先靜態渲染） -->
+      <div class="card">
+        <div class="section-head">
+          <h2 class="section-title">優惠折抵 <span class="badge">外帶切片</span></h2>
+          <span style="font-size:12px;color:var(--text-muted);">自動從營業額與毛利扣除</span>
+        </div>
+        <div id="list-discount" class="product-list">
+          <div class="product-item" id="card-P02">
+            <div class="product-top">
+              <div>
+                <div class="product-name"><span class="product-code">P02</span>外帶切片折抵</div>
+                <div class="product-price tabular" id="meta-P02">每片折抵 -$20</div>
+              </div>
+              <div class="product-subtotal tabular" id="sub-P02">$0</div>
+            </div>
+            <div class="qty-controls">
+              <button type="button" class="qty-btn" onclick="adjustQty('P02', -1)">−</button>
+              <input type="number" inputmode="numeric" min="0" class="qty-input tabular" id="qty-P02" value="0" oninput="setQtyDirect('P02', this.value)" onfocus="this.select()" />
+              <button type="button" class="qty-btn plus" onclick="adjustQty('P02', 1)">＋</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5. 底部操作按鈕 -->
+      <div class="action-bar">
+        <button type="button" class="btn btn-coffee" onclick="copyDailySummary()">📋 一鍵複製今日銷量明細</button>
+        <button type="button" class="btn btn-danger" onclick="askClearDay()">清空今日</button>
+      </div>
+    </section>
+
+    <!-- ==================== 分頁二：月度總覽 ==================== -->
+    <section id="tab-monthly" class="tab-section">
+      <div class="card">
+        <div class="date-bar">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <label for="month-picker" style="font-weight:700;font-size:14px;">檢視月份</label>
+            <input type="month" id="month-picker" class="date-input tabular" onchange="renderMonthly()" />
+          </div>
+          <button type="button" class="btn btn-accent" onclick="exportMonthlyCSV()">⬇ 匯出本月 CSV 報表</button>
+        </div>
+      </div>
+
+      <!-- 4 張月度 KPI 卡片 -->
+      <div class="month-kpi-grid">
+        <div class="month-kpi">
+          <div class="kpi-label">本月總營業額</div>
+          <div class="month-kpi-val tabular" id="m-rev">$0</div>
+          <div class="kpi-sub tabular" id="m-rev-sub">0 天・0 件</div>
+        </div>
+        <div class="month-kpi">
+          <div class="kpi-label">本月總毛利</div>
+          <div class="month-kpi-val tabular" id="m-gp">$0</div>
+          <div class="kpi-rate tabular" id="m-gp-sub">綜合毛利率 0.0%</div>
+        </div>
+        <div class="month-kpi">
+          <div class="kpi-label">人事＋雜支＋固定支出</div>
+          <div class="month-kpi-val tabular" id="m-exp">$0</div>
+          <div class="kpi-sub tabular" id="m-exp-sub">含固定支出 $0</div>
+        </div>
+        <div class="month-kpi net-card" id="m-net-box">
+          <div class="kpi-label">最終實領月淨利</div>
+          <div class="month-kpi-val tabular" id="m-net">$0</div>
+          <div class="kpi-sub tabular" id="m-net-sub" style="color:inherit;opacity:0.9;">實領淨利率 0.0%</div>
+        </div>
+      </div>
+
+      <!-- C 系列 vs. S 系列對比進度條 -->
+      <div class="card">
+        <div class="section-head">
+          <h2 class="section-title">類別營收與毛利對比</h2>
+          <div style="font-size:11px;color:var(--text-muted);display:flex;gap:10px;">
+            <span>■ 營業額</span>
+            <span style="color:var(--accent);">■ 毛利</span>
+          </div>
+        </div>
+        <div id="monthly-bars"></div>
+      </div>
+
+      <!-- 每月固定支出設定 -->
+      <div class="card">
+        <div class="section-head">
+          <h2 class="section-title">每月固定支出設定</h2>
+          <span style="font-size:11px;color:var(--text-muted);">即時扣除實領淨利</span>
+        </div>
+        <div class="fixed-grid">
+          <div>
+            <label class="setting-mini-label" for="fixed-utility">工作室水電冷氣</label>
+            <div class="money-input-wrap">
+              <span class="money-prefix">$</span>
+              <input type="number" inputmode="numeric" id="fixed-utility" class="money-input tabular" min="0" step="100" value="0" oninput="onFixedInput('utility', this.value)" onfocus="this.select()" />
+            </div>
+          </div>
+          <div>
+            <label class="setting-mini-label" for="fixed-fuel">外送油資</label>
+            <div class="money-input-wrap">
+              <span class="money-prefix">$</span>
+              <input type="number" inputmode="numeric" id="fixed-fuel" class="money-input tabular" min="0" step="100" value="0" oninput="onFixedInput('fuel', this.value)" onfocus="this.select()" />
+            </div>
+          </div>
+          <div>
+            <label class="setting-mini-label" for="fixed-consumable">耗材雜支</label>
+            <div class="money-input-wrap">
+              <span class="money-prefix">$</span>
+              <input type="number" inputmode="numeric" id="fixed-consumable" class="money-input tabular" min="0" step="100" value="0" oninput="onFixedInput('consumable', this.value)" onfocus="this.select()" />
+            </div>
+          </div>
+          <div>
+            <label class="setting-mini-label" for="fixed-other">其他固定費</label>
+            <div class="money-input-wrap">
+              <span class="money-prefix">$</span>
+              <input type="number" inputmode="numeric" id="fixed-other" class="money-input tabular" min="0" step="100" value="0" oninput="onFixedInput('other', this.value)" onfocus="this.select()" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 每日銷售明細列表 -->
+      <div class="card">
+        <div class="section-head">
+          <h2 class="section-title">本月每日明細</h2>
+          <span style="font-size:11px;color:var(--text-muted);">點擊任一列可返回編輯</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>日期</th>
+                <th>銷量</th>
+                <th>營業額</th>
+                <th>毛利</th>
+                <th>人事雜支</th>
+                <th>當日淨利</th>
+              </tr>
+            </thead>
+            <tbody id="monthly-tbody" class="tabular"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 分頁三：成本定價 ==================== -->
+    <section id="tab-settings" class="tab-section">
+      <div class="card">
+        <div class="date-bar">
+          <div>
+            <h2 class="section-title" style="margin-bottom:2px;">商品售價與單位成本設定 (v7)</h2>
+            <div style="font-size:12px;color:var(--text-muted);">修改後即時連動每日記帳與月度總覽</div>
+          </div>
+          <button type="button" class="btn" onclick="askResetCatalog()">還原 v7 預設成本</button>
+        </div>
+      </div>
+      <div id="settings-container"></div>
+    </section>
+
+  </main>
+
+  <!-- 自訂確認彈窗（不使用原生 confirm / alert） -->
+  <div id="confirm-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <h3 id="confirm-title" class="modal-title">確認操作</h3>
+      <p id="confirm-msg" class="modal-msg"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn" onclick="closeConfirm()">取消</button>
+        <button type="button" class="btn btn-accent" id="confirm-ok">確定</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 輕量提示 Toast -->
+  <div id="toast" class="toast"></div>
+
+  <script>
+    // =========================================================================
+    // 1. 絕對安全的儲存封裝（解決 iOS WKWebView / 沙盒 iframe SecurityError）
+    // =========================================================================
+    var STORAGE_KEY = 'guolan_pos_v7_fixed';
+    var memoryFallback = {};
+    var isLocalStorageAvailable = false;
+
+    function safeGet(key) {
+      try {
+        if (typeof window !== 'undefined' && window.localStorage) {
+          var v = window.localStorage.getItem(key);
+          isLocalStorageAvailable = true;
+          return v;
+        }
+      } catch (e) {
+        isLocalStorageAvailable = false;
+      }
+      return Object.prototype.hasOwnProperty.call(memoryFallback, key) ? memoryFallback[key] : null;
+    }
+
+    function safeSet(key, val) {
+      memoryFallback[key] = val;
+      try {
+        if (typeof window !== 'undefined' && window.localStorage) {
+          window.localStorage.setItem(key, val);
+          isLocalStorageAvailable = true;
+          return true;
+        }
+      } catch (e) {
+        isLocalStorageAvailable = false;
+      }
+      return false;
+    }
+
+    // =========================================================================
+    // 2. v7 最新商品成本與定價預設資料（C 系列 8 款、S 系列 5 款、P02 折抵）
+    // =========================================================================
+    var DEFAULT_CATALOG = [
+      { id: 'C01', category: 'cake', name: '米蛋糕', price: 100, cost: 40.79 },
+      { id: 'C02', category: 'cake', name: '伯爵紅茶金枕蛋糕', price: 130, cost: 43.03 },
+      { id: 'C03', category: 'cake', name: '巧克力金枕蛋糕', price: 130, cost: 51.77 },
+      { id: 'C04', category: 'cake', name: '宇治金時', price: 150, cost: 57.84, note: '未含蜜紅豆' },
+      { id: 'C05', category: 'cake', name: '米蜂蜜蛋糕', price: 130, cost: 46.62, note: 'v7 減糖 330g' },
+      { id: 'C06', category: 'cake', name: '柳橙戚風蛋糕', price: 130, cost: 45.64 },
+      { id: 'C07', category: 'cake', name: '起司三兄弟', price: 150, cost: 65.80 },
+      { id: 'C08', category: 'cake', name: '金沙鹹蛋黃米戚風', price: 160, cost: 60.55 },
+
+      { id: 'S01', category: 'slice', name: '原味蛋奶鮮果米戚風（切片）', price: 140, cost: 35.00 },
+      { id: 'S02', category: 'slice', name: '法式檸餡蜂蜜米戚風（切片）', price: 150, cost: 37.50 },
+      { id: 'S03', category: 'slice', name: '伯爵香堤鮮果米戚風（切片）', price: 150, cost: 37.50 },
+      { id: 'S04', category: 'slice', name: '南瓜泥鮮果米戚風（切片）', price: 160, cost: 40.00 },
+      { id: 'S05', category: 'slice', name: '季節限定・草莓鮮果米戚風（切片）', price: 180, cost: 45.00 },
+
+      { id: 'P02', category: 'discount', name: '外帶切片折抵', price: -20, cost: 0 }
+    ];
+
+    function clone(obj) {
+      return JSON.parse(JSON.stringify(obj));
+    }
+
+    function getTodayStr() {
+      var d = new Date();
+      var y = d.getFullYear();
+      var m = String(d.getMonth() + 1).padStart(2, '0');
+      var day = String(d.getDate()).padStart(2, '0');
+      return y + '-' + m + '-' + day;
+    }
+
+    function getWeekdayLabel(dateStr) {
+      var names = ['週日', '週一', '週二', '週三', '週四', '週五', '週六'];
+      var parts = (dateStr || '').split('-');
+      if (parts.length !== 3) return '';
+      var d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+      return isNaN(d.getTime()) ? '' : names[d.getDay()];
+    }
+
+    function formatMoney(num) {
+      var n = Math.round(Number(num) || 0);
+      return (n < 0 ? '-$' : '$') + Math.abs(n).toLocaleString('en-US');
+    }
+
+    function formatRate(num, denom) {
+      if (!denom || denom === 0) return '0.0%';
+      return ((num / denom) * 100).toFixed(1) + '%';
+    }
+
+    // =========================================================================
+    // 3. 應用程式狀態管理
+    // =========================================================================
+    var state = {
+      catalog: clone(DEFAULT_CATALOG),
+      records: {},
+      fixed: { utility: 0, fuel: 0, consumable: 0, other: 0 }
+    };
+    var currentDate = getTodayStr();
+    var confirmCallback = null;
+    var toastTimer = null;
+
+    function loadState() {
+      try {
+        var raw = safeGet(STORAGE_KEY);
+        if (raw) {
+          var parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.catalog) && parsed.catalog.length > 0) {
+            state.catalog = parsed.catalog;
+          }
+          if (parsed && parsed.records && typeof parsed.records === 'object') {
+            state.records = parsed.records;
+          }
+          if (parsed && parsed.fixed && typeof parsed.fixed === 'object') {
+            state.fixed = {
+              utility: Number(parsed.fixed.utility) || 0,
+              fuel: Number(parsed.fixed.fuel) || 0,
+              consumable: Number(parsed.fixed.consumable) || 0,
+              other: Number(parsed.fixed.other) || 0
+            };
+          }
+        }
+      } catch (e) {
+        // 若舊資料格式異常，維持預設值不中斷
+      }
+      var statusEl = document.getElementById('storage-status');
+      if (statusEl) {
+        statusEl.textContent = isLocalStorageAvailable ? '自動儲存' : '暫存模式';
+      }
+    }
+
+    function saveState() {
+      try {
+        safeSet(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        // 忽略儲存錯誤
+      }
+    }
+
+    function getDayRecord(dateStr) {
+      if (!state.records[dateStr]) {
+        state.records[dateStr] = { qty: {}, personnel: 0, misc: 0 };
+      }
+      if (!state.records[dateStr].qty) {
+        state.records[dateStr].qty = {};
+      }
+      return state.records[dateStr];
+    }
+
+    function calcDayMetrics(dateStr) {
+      var rec = getDayRecord(dateStr);
+      var qty = 0;
+      var rev = 0;
+      var cogs = 0;
+
+      for (var i = 0; i < state.catalog.length; i++) {
+        var item = state.catalog[i];
+        var q = Math.max(0, parseInt(rec.qty[item.id], 10) || 0);
+        if (q > 0) {
+          if (item.category !== 'discount') qty += q;
+          rev += q * (Number(item.price) || 0);
+          cogs += q * (Number(item.cost) || 0);
+        }
+      }
+
+      var gp = rev - cogs;
+      var personnel = Math.max(0, Number(rec.personnel) || 0);
+      var misc = Math.max(0, Number(rec.misc) || 0);
+      var exp = personnel + misc;
+      var net = gp - exp;
+
+      return { qty: qty, rev: rev, cogs: cogs, gp: gp, personnel: personnel, misc: misc, exp: exp, net: net };
+    }
+
+    // =========================================================================
+    // 4. 分頁切換與日期控制
+    // =========================================================================
+    function switchTab(tabName) {
+      var tabs = ['daily', 'monthly', 'settings'];
+      for (var i = 0; i < tabs.length; i++) {
+        var t = tabs[i];
+        var sec = document.getElementById('tab-' + t);
+        var btn = document.getElementById('tab-btn-' + t);
+        if (sec) sec.classList.toggle('active', t === tabName);
+        if (btn) btn.classList.toggle('active', t === tabName);
+      }
+
+      if (tabName === 'daily') renderDaily();
+      if (tabName === 'monthly') renderMonthly();
+      if (tabName === 'settings') renderSettings();
+    }
+
+    function shiftDate(deltaDays) {
+      var parts = currentDate.split('-');
+      var d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+      d.setDate(d.getDate() + deltaDays);
+      var y = d.getFullYear();
+      var m = String(d.getMonth() + 1).padStart(2, '0');
+      var day = String(d.getDate()).padStart(2, '0');
+      currentDate = y + '-' + m + '-' + day;
+      renderDaily();
+    }
+
+    function onDateChange(val) {
+      if (val) {
+        currentDate = val;
+        renderDaily();
+      }
+    }
+
+    function goToday() {
+      currentDate = getTodayStr();
+      renderDaily();
+      showToast('已切換回今日');
+    }
+
+    // =========================================================================
+    // 5. 分頁一：每日記帳渲染與互動
+    // =========================================================================
+    function renderDaily() {
+      var picker = document.getElementById('daily-date-picker');
+      if (picker) picker.value = currentDate;
+
+      var wdEl = document.getElementById('daily-weekday');
+      if (wdEl) wdEl.textContent = getWeekdayLabel(currentDate);
+
+      var rec = getDayRecord(currentDate);
+      var pInp = document.getElementById('input-personnel');
+      var mInp = document.getElementById('input-misc');
+      if (pInp) pInp.value = rec.personnel || 0;
+      if (mInp) mInp.value = rec.misc || 0;
+
+      // 同步所有商品的單價、毛利文字、數量與小計
+      for (var i = 0; i < state.catalog.length; i++) {
+        var item = state.catalog[i];
+        var q = Math.max(0, parseInt(rec.qty[item.id], 10) || 0);
+        var metaEl = document.getElementById('meta-' + item.id);
+        if (metaEl) {
+          if (item.category === 'discount') {
+            metaEl.textContent = '每片折抵 ' + formatMoney(item.price);
+          } else {
+            var unitGp = (Number(item.price) || 0) - (Number(item.cost) || 0);
+            metaEl.textContent = '單價 ' + formatMoney(item.price) + ' · 毛利 $' + unitGp.toFixed(2) + ' (' + formatRate(unitGp, item.price) + ')';
+          }
+        }
+        syncItemUI(item.id, q, false);
+      }
+
+      updateDailyKPI();
+    }
+
+    function adjustQty(itemId, delta) {
+      var rec = getDayRecord(currentDate);
+      var curr = Math.max(0, parseInt(rec.qty[itemId], 10) || 0);
+      var next = Math.max(0, curr + delta);
+      rec.qty[itemId] = next;
+      saveState();
+      syncItemUI(itemId, next, false);
+      updateDailyKPI();
+    }
+
+    function setQtyDirect(itemId, rawVal) {
+      var rec = getDayRecord(currentDate);
+      var parsed = parseInt(rawVal, 10);
+      var next = isNaN(parsed) || parsed < 0 ? 0 : parsed;
+      rec.qty[itemId] = next;
+      saveState();
+      syncItemUI(itemId, next, true);
+      updateDailyKPI();
+    }
+
+    function syncItemUI(itemId, qty, fromInput) {
+      var item = null;
+      for (var i = 0; i < state.catalog.length; i++) {
+        if (state.catalog[i].id === itemId) {
+          item = state.catalog[i];
+          break;
+        }
+      }
+      if (!item) return;
+
+      var card = document.getElementById('card-' + itemId);
+      var sub = document.getElementById('sub-' + itemId);
+      var inp = document.getElementById('qty-' + itemId);
+
+      if (card) card.classList.toggle('has-qty', qty > 0);
+      if (sub) sub.textContent = formatMoney(qty * (Number(item.price) || 0));
+      if (inp && !fromInput) inp.value = qty;
+    }
+
+    function setPersonnel(amount) {
+      var rec = getDayRecord(currentDate);
+      rec.personnel = amount;
+      var pInp = document.getElementById('input-personnel');
+      if (pInp) pInp.value = amount;
+      saveState();
+      updateDailyKPI();
+    }
+
+    function onExpenseInput(field, rawVal) {
+      var rec = getDayRecord(currentDate);
+      rec[field] = Math.max(0, Number(rawVal) || 0);
+      saveState();
+      updateDailyKPI();
+    }
+
+    function updateDailyKPI() {
+      var m = calcDayMetrics(currentDate);
+      document.getElementById('kpi-rev').textContent = formatMoney(m.rev);
+      document.getElementById('kpi-qty').textContent = '(' + m.qty + '件)';
+      document.getElementById('kpi-cogs').textContent = formatMoney(m.cogs);
+      document.getElementById('kpi-gp').textContent = formatMoney(m.gp);
+      document.getElementById('kpi-gp-rate').textContent = formatRate(m.gp, m.rev);
+      document.getElementById('kpi-exp').textContent = formatMoney(m.exp);
+      document.getElementById('kpi-net').textContent = formatMoney(m.net);
+
+      var netBox = document.getElementById('kpi-net-box');
+      if (netBox) netBox.classList.toggle('is-loss', m.net < 0);
+    }
+
+    function copyDailySummary() {
+      var rec = getDayRecord(currentDate);
+      var m = calcDayMetrics(currentDate);
+      var wd = getWeekdayLabel(currentDate);
+      var lines = ['【果嵐點心工坊】' + currentDate + ' (' + wd + ') 銷售回報'];
+
+      var cakes = state.catalog.filter(function(i) { return i.category === 'cake' && (parseInt(rec.qty[i.id], 10) || 0) > 0; });
+      if (cakes.length > 0) {
+        lines.push('\n▸ C 系列｜紙碗 / 整模米蛋糕');
+        cakes.forEach(function(i) {
+          lines.push('- ' + i.name + ' × ' + parseInt(rec.qty[i.id], 10));
+        });
+      }
+
+      var slices = state.catalog.filter(function(i) { return i.category === 'slice' && (parseInt(rec.qty[i.id], 10) || 0) > 0; });
+      if (slices.length > 0) {
+        lines.push('\n▸ S 系列｜內用鮮果切片');
+        slices.forEach(function(i) {
+          lines.push('- ' + i.name + ' × ' + parseInt(rec.qty[i.id], 10));
+        });
+      }
+
+      var discs = state.catalog.filter(function(i) { return i.category === 'discount' && (parseInt(rec.qty[i.id], 10) || 0) > 0; });
+      if (discs.length > 0) {
+        lines.push('\n▸ 優惠折抵');
+        discs.forEach(function(i) {
+          var q = parseInt(rec.qty[i.id], 10);
+          lines.push('- ' + i.name + ' × ' + q + '（' + formatMoney(q * i.price) + '）');
+        });
+      }
+
+      if (m.qty === 0 && discs.length === 0) {
+        lines.push('\n本日尚無銷售紀錄');
+      }
+
+      lines.push('\n━━━━━━━━━━━━');
+      lines.push('總銷量：' + m.qty + ' 件');
+      lines.push('當日營業額：' + formatMoney(m.rev));
+
+      var text = lines.join('\n');
+
+      function fallbackCopy() {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.top = '-9999px';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        ta.setSelectionRange(0, text.length);
+        try {
+          var ok = document.execCommand('copy');
+          showToast(ok ? '已複製今日銷量明細，可直接貼到 LINE！' : '複製失敗，請再試一次');
+        } catch (e) {
+          showToast('此裝置不支援自動複製');
+        }
+        document.body.removeChild(ta);
+      }
+
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        navigator.clipboard.writeText(text).then(function() {
+          showToast('已複製今日銷量明細，可直接貼到 LINE！');
+        }).catch(function() {
+          fallbackCopy();
+        });
+      } else {
+        fallbackCopy();
+      }
+    }
+
+    function askClearDay() {
+      openConfirm(
+        '清空今日紀錄',
+        '確定要清空 ' + currentDate + ' 的所有商品銷量、人事與雜支嗎？',
+        function() {
+          state.records[currentDate] = { qty: {}, personnel: 0, misc: 0 };
+          saveState();
+          renderDaily();
+          showToast('已清空今日紀錄');
+        }
+      );
+    }
+
+    // =========================================================================
+    // 6. 分頁二：月度總覽
+    // =========================================================================
+    function onFixedInput(key, rawVal) {
+      state.fixed[key] = Math.max(0, Number(rawVal) || 0);
+      saveState();
+      renderMonthly(true);
+    }
+
+    function renderMonthly(skipFixedInputSync) {
+      var mp = document.getElementById('month-picker');
+      var monthStr = (mp && mp.value) ? mp.value : currentDate.slice(0, 7);
+      if (mp) mp.value = monthStr;
+
+      if (!skipFixedInputSync) {
+        document.getElementById('fixed-utility').value = state.fixed.utility || 0;
+        document.getElementById('fixed-fuel').value = state.fixed.fuel || 0;
+        document.getElementById('fixed-consumable').value = state.fixed.consumable || 0;
+        document.getElementById('fixed-other').value = state.fixed.other || 0;
+      }
+
+      var fixedTotal =
+        (Number(state.fixed.utility) || 0) +
+        (Number(state.fixed.fuel) || 0) +
+        (Number(state.fixed.consumable) || 0) +
+        (Number(state.fixed.other) || 0);
+
+      var dates = Object.keys(state.records)
+        .filter(function(d) { return d.indexOf(monthStr + '-') === 0; })
+        .sort();
+
+      var openDays = 0;
+      var totalQty = 0;
+      var totalRev = 0;
+      var totalCogs = 0;
+      var totalDailyExp = 0;
+
+      var catStats = {
+        cake:  { label: 'C 系列｜紙碗 / 整模米蛋糕', rev: 0, gp: 0 },
+        slice: { label: 'S 系列｜鮮果切片（含外帶折抵）', rev: 0, gp: 0 }
+      };
+
+      var rows = [];
+
+      dates.forEach(function(dateStr) {
+        var rec = state.records[dateStr];
+        var m = calcDayMetrics(dateStr);
+        if (m.qty > 0 || m.rev !== 0 || m.exp > 0) {
+          openDays++;
+          totalQty += m.qty;
+          totalRev += m.rev;
+          totalCogs += m.cogs;
+          totalDailyExp += m.exp;
+
+          state.catalog.forEach(function(item) {
+            var q = Math.max(0, parseInt(rec.qty && rec.qty[item.id], 10) || 0);
+            if (q > 0) {
+              var r = q * (Number(item.price) || 0);
+              var c = q * (Number(item.cost) || 0);
+              if (item.category === 'cake') {
+                catStats.cake.rev += r;
+                catStats.cake.gp += (r - c);
+              } else {
+                catStats.slice.rev += r;
+                catStats.slice.gp += (r - c);
+              }
+            }
+          });
+
+          var netStyle = m.net < 0 ? 'color:var(--loss-text);font-weight:700;' : 'color:var(--profit-text);font-weight:700;';
+          rows.push(
+            '<tr class="clickable" onclick="jumpToDate(\'' + dateStr + '\')">' +
+              '<td><strong>' + dateStr.slice(5) + '</strong> <span style="font-size:11px;color:var(--text-muted);">' + getWeekdayLabel(dateStr) + '</span></td>' +
+              '<td>' + m.qty + '</td>' +
+              '<td>' + formatMoney(m.rev) + '</td>' +
+              '<td>' + formatMoney(m.gp) + '</td>' +
+              '<td>' + formatMoney(m.exp) + '</td>' +
+              '<td style="' + netStyle + '">' + formatMoney(m.net) + '</td>' +
+            '</tr>'
+          );
+        }
+      });
+
+      var totalGp = totalRev - totalCogs;
+      var totalAllExp = totalDailyExp + fixedTotal;
+      var finalNet = totalGp - totalAllExp;
+
+      document.getElementById('m-rev').textContent = formatMoney(totalRev);
+      document.getElementById('m-rev-sub').textContent = openDays + ' 天・' + totalQty + ' 件';
+      document.getElementById('m-gp').textContent = formatMoney(totalGp);
+      document.getElementById('m-gp-sub').textContent = '綜合毛利率 ' + formatRate(totalGp, totalRev);
+      document.getElementById('m-exp').textContent = formatMoney(totalAllExp);
+      document.getElementById('m-exp-sub').textContent = '含固定支出 ' + formatMoney(fixedTotal);
+      document.getElementById('m-net').textContent = formatMoney(finalNet);
+      document.getElementById('m-net-sub').textContent = '實領淨利率 ' + formatRate(finalNet, totalRev);
+      document.getElementById('m-net-box').classList.toggle('is-loss', finalNet < 0);
+
+      var maxVal = Math.max(catStats.cake.rev, catStats.slice.rev, 1);
+      var barsHtml = [catStats.cake, catStats.slice].map(function(c) {
+        var revPct = Math.max(0, Math.min(100, (c.rev / maxVal) * 100));
+        var gpPct = Math.max(0, Math.min(100, (c.gp / maxVal) * 100));
+        return (
+          '<div class="bar-group">' +
+            '<div class="bar-meta">' +
+              '<span>' + c.label + '</span>' +
+              '<span class="tabular" style="font-size:12px;">營 ' + formatMoney(c.rev) + ' ／ <span style="color:var(--accent);">毛 ' + formatMoney(c.gp) + '</span></span>' +
+            '</div>' +
+            '<div class="bar-track"><div class="bar-fill-rev" style="width:' + revPct + '%"></div></div>' +
+            '<div class="bar-track"><div class="bar-fill-gp" style="width:' + gpPct + '%"></div></div>' +
+          '</div>'
+        );
+      }).join('');
+      document.getElementById('monthly-bars').innerHTML = barsHtml;
+
+      var tbody = document.getElementById('monthly-tbody');
+      if (rows.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text-muted);">本月尚無銷售或費用紀錄</td></tr>';
+      } else {
+        tbody.innerHTML = rows.join('');
+      }
+    }
+
+    function jumpToDate(dateStr) {
+      currentDate = dateStr;
+      switchTab('daily');
+    }
+
+    function exportMonthlyCSV() {
+      var mp = document.getElementById('month-picker');
+      var monthStr = (mp && mp.value) ? mp.value : currentDate.slice(0, 7);
+      var dates = Object.keys(state.records)
+        .filter(function(d) { return d.indexOf(monthStr + '-') === 0; })
+        .sort();
+
+      var header = ['日期', '星期', '總銷量(件)', '總營業額', '食材包材成本', '當日毛利', '人事費用', '雜支運費', '當日淨利'];
+      var lines = [header.join(',')];
+
+      dates.forEach(function(d) {
+        var m = calcDayMetrics(d);
+        if (m.qty > 0 || m.rev !== 0 || m.exp > 0) {
+          lines.push([
+            d,
+            getWeekdayLabel(d),
+            m.qty,
+            Math.round(m.rev),
+            Math.round(m.cogs),
+            Math.round(m.gp),
+            Math.round(m.personnel),
+            Math.round(m.misc),
+            Math.round(m.net)
+          ].join(','));
+        }
+      });
+
+      try {
+        var bom = '\uFEFF';
+        var blob = new Blob([bom + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = '果嵐點心工坊_' + monthStr + '_銷售損益報表.csv';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('已匯出本月 CSV 報表');
+      } catch (e) {
+        showToast('此瀏覽器不支援直接下載 CSV');
+      }
+    }
+
+    // =========================================================================
+    // 7. 分頁三：成本定價設定
+    // =========================================================================
+    function renderSettings() {
+      var groups = [
+        { key: 'cake', title: 'C 系列：紙碗 / 整模米蛋糕（8 款）' },
+        { key: 'slice', title: 'S 系列：內用鮮果切片（5 款）' },
+        { key: 'discount', title: '優惠折抵（1 項）' }
+      ];
+
+      var html = groups.map(function(g) {
+        var items = state.catalog.filter(function(i) { return i.category === g.key; });
+        var rows = items.map(function(item) {
+          var gp = (Number(item.price) || 0) - (Number(item.cost) || 0);
+          var margin = item.category === 'discount'
+            ? '折抵項目'
+            : '毛利 ' + formatMoney(gp) + '（' + formatRate(gp, item.price) + '）';
+          var noteTag = item.note ? ' <span class="badge">' + item.note + '</span>' : '';
+          return (
+            '<div class="setting-row">' +
+              '<div><div class="product-name"><span class="product-code">' + item.id + '</span>' + item.name + noteTag + '</div></div>' +
+              '<div class="setting-inputs">' +
+                '<div>' +
+                  '<label class="setting-mini-label">' + (item.category === 'discount' ? '折抵金額' : '售價 ($)') + '</label>' +
+                  '<input type="number" step="1" class="money-input tabular" style="padding-left:10px;height:38px;font-size:14px;" value="' + item.price + '" oninput="updateCatalogItem(\'' + item.id + '\', \'price\', this.value)" />' +
+                '</div>' +
+                '<div>' +
+                  '<label class="setting-mini-label">單位成本 ($)</label>' +
+                  '<input type="number" step="0.01" min="0" class="money-input tabular" style="padding-left:10px;height:38px;font-size:14px;" value="' + item.cost + '" oninput="updateCatalogItem(\'' + item.id + '\', \'cost\', this.value)" ' + (item.category === 'discount' ? 'disabled' : '') + ' />' +
+                '</div>' +
+              '</div>' +
+              '<div class="tabular" id="margin-' + item.id + '" style="font-size:13px;font-weight:700;color:var(--accent);">' + margin + '</div>' +
+            '</div>'
+          );
+        }).join('');
+
+        return '<div class="card"><div class="section-head"><h3 class="section-title">' + g.title + '</h3></div>' + rows + '</div>';
+      }).join('');
+
+      document.getElementById('settings-container').innerHTML = html;
+    }
+
+    function updateCatalogItem(itemId, field, rawVal) {
+      for (var i = 0; i < state.catalog.length; i++) {
+        if (state.catalog[i].id === itemId) {
+          var val = Number(rawVal);
+          state.catalog[i][field] = isNaN(val) ? 0 : val;
+          saveState();
+          var el = document.getElementById('margin-' + itemId);
+          if (el && state.catalog[i].category !== 'discount') {
+            var gp = (Number(state.catalog[i].price) || 0) - (Number(state.catalog[i].cost) || 0);
+            el.textContent = '毛利 ' + formatMoney(gp) + '（' + formatRate(gp, state.catalog[i].price) + '）';
+          }
+          break;
+        }
+      }
+    }
+
+    function askResetCatalog() {
+      openConfirm(
+        '還原 v7 預設成本',
+        '確定要將 13 款蛋糕與外帶切片折抵的售價、單位成本還原為 v7 最新預設值嗎？',
+        function() {
+          state.catalog = clone(DEFAULT_CATALOG);
+          saveState();
+          renderSettings();
+          showToast('已還原 v7 預設售價與成本');
+        }
+      );
+    }
+
+    // =========================================================================
+    // 8. 自訂彈窗與 Toast 提示
+    // =========================================================================
+    function openConfirm(title, msg, onOk) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-msg').textContent = msg;
+      confirmCallback = onOk;
+      document.getElementById('confirm-modal').classList.add('open');
+    }
+
+    function closeConfirm() {
+      document.getElementById('confirm-modal').classList.remove('open');
+      confirmCallback = null;
+    }
+
+    document.getElementById('confirm-ok').addEventListener('click', function() {
+      if (typeof confirmCallback === 'function') confirmCallback();
+      closeConfirm();
+    });
+
+    function showToast(msg) {
+      var el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add('show');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(function() {
+        el.classList.remove('show');
+      }, 2400);
+    }
+
+    // =========================================================================
+    // 9. 立即初始化（包在 try/catch 中，不依賴 DOMContentLoaded）
+    // =========================================================================
+    try {
+      loadState();
+      renderDaily();
+    } catch (initErr) {
+      // 即使環境極度受限，靜態渲染之輸入列仍可正常顯示
+    }
+  </script>
+</body>
+</html>
